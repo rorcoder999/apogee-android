@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>APOGEE</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- Held until the catalogue is in memory and the first frame has been drawn.
+     A tracker that shows an empty sky while it loads reads as a broken tracker. -->
+<div id="boot" class="boot">
+  <div class="boot-mark" aria-hidden="true">
+    <svg viewBox="0 0 108 108" width="96" height="96">
+      <g transform="rotate(-28 54 54)">
+        <ellipse cx="54" cy="54" rx="30" ry="11.5" fill="none"
+                 stroke="var(--amber)" stroke-width="2.6"/>
+      </g>
+      <circle cx="54" cy="60" r="20" fill="#0E1A26"/>
+      <circle cx="54" cy="60" r="20" fill="none" stroke="var(--cyan)"
+              stroke-width="1.6" opacity="0.55"/>
+      <g transform="rotate(-28 54 54)">
+        <circle class="boot-sat" cx="84" cy="54" r="5" fill="#FFC978"/>
+      </g>
+    </svg>
+  </div>
+  <div class="boot-word">APOGEE</div>
+  <div class="boot-status" id="bootStatus">Starting…</div>
+</div>
+
+<header class="topbar" id="topbar">
+  <div class="brand">
+    <span class="brand-word">APOGEE</span>
+    <span class="brand-sub" id="brandSub">tracking station</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="clock">
+    <span class="clock-time num" id="clock">--:--:--</span>
+    <span class="clock-zone">UTC</span>
+  </div>
+  <button class="icon-btn" id="btnSearch" aria-label="Search the catalogue">
+    <svg viewBox="0 0 24 24" class="ico"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+  </button>
+  <button class="icon-btn" id="btnStation" aria-label="Station and settings">
+    <svg viewBox="0 0 24 24" class="ico"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.5-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-3.8l-.4 2.6c-.6.2-1.2.6-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.5 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h3.8l.4-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4z"/></svg>
+  </button>
+</header>
+
+<main id="main">
+
+  <!-- ==================================================================== -->
+  <!-- SKY                                                                  -->
+  <!-- ==================================================================== -->
+  <section class="screen is-active" id="screen-sky" data-screen="sky">
+    <div class="sky-stage">
+      <canvas id="skyCanvas"></canvas>
+      <div class="sky-hud">
+        <div class="hud-stat"><b class="num" id="hudAbove">—</b><span>above horizon</span></div>
+        <div class="hud-stat"><b class="num" id="hudLit">—</b><span>sunlit</span></div>
+        <div class="hud-stat"><b class="num" id="hudSun">—</b><span>sun elev</span></div>
+        <div class="hud-stat"><b class="num" id="hudMoon">—</b><span>moon</span></div>
+        <div class="hud-stat" hidden><b class="num" id="hudGnss">—</b><span>gnss fix</span></div>
+      </div>
+      <div class="sky-tools">
+        <button class="sky-compass" id="btnCompass" aria-pressed="false"
+                aria-label="Align the dome with the phone's heading">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/><path d="M12 7l2.2 5.3L12 17l-2.2-4.7z" fill="currentColor"/></svg>
+        </button>
+        <button class="sky-compass" id="btnShareSky"
+                aria-label="Share the sky view as an image">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M12 16V4"/><path d="M8 8l4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        </button>
+        <button class="sky-compass" id="btnGnss" aria-pressed="false"
+                aria-label="Show what this phone's own receiver hears">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M12 20v-6"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>
+        </button>
+      </div>
+      <div class="heading-readout" id="headingReadout" hidden>
+        <b class="num" id="headingValue">—</b>
+        <span id="headingNote">true north</span>
+      </div>
+    </div>
+
+    <div class="sky-sheetish">
+      <!-- Until an observer is set, every pass on every screen is computed for
+           Greenwich. That is an honest default but a useless one, and burying
+           the fix in a settings sheet means most people never find it. -->
+      <div class="card firstrun" id="observerPrompt" hidden>
+        <div class="firstrun-title">Everything here is for Greenwich</div>
+        <p class="note">Pass times, elevations and the sky dome are all computed
+          for the default position. Set yours and they become yours.</p>
+        <div class="row-actions">
+          <button class="btn btn-filled" id="promptGps">Use my location</button>
+          <button class="btn btn-outline" id="promptManual">Enter it</button>
+        </div>
+        <p class="note gpsstatus" id="gpsStatus" hidden></p>
+      </div>
+
+      <div class="chiprow" id="skyFilters">
+        <button class="chip is-on" data-skyfilter="all">All</button>
+        <button class="chip" data-skyfilter="lit">Sunlit</button>
+        <button class="chip" data-skyfilter="naked">Naked eye</button>
+        <button class="chip" data-skyfilter="watch">★ Watchlist</button>
+        <button class="chip" data-skyfilter="tracked">Selection</button>
+      </div>
+
+      <!-- When it gets dark, and when the moon is in the way. The two
+           questions that decide whether going outside is worth it. -->
+      <div class="nightstrip" id="nightStrip" hidden></div>
+
+      <div class="card hero" id="heroCard">
+        <div class="hero-empty" id="heroEmpty">
+          <div class="hero-empty-title">No pass in the window</div>
+          <p class="note">Nothing rises above your minimum elevation in the next
+            24 hours from the objects currently loaded. Widen the window or
+            fetch the full catalogue from the station panel.</p>
+        </div>
+        <div class="hero-body" id="heroBody" hidden>
+          <div class="hero-label">Next pass</div>
+          <div class="hero-name" id="heroName">—</div>
+          <div class="hero-count num" id="heroCount">—</div>
+          <div class="hero-grid">
+            <div><b class="num" id="heroEl">—</b><span>max el</span></div>
+            <div><b class="num" id="heroDur">—</b><span>duration</span></div>
+            <div><b class="num" id="heroAz">—</b><span>rise → set</span></div>
+            <div><b class="num" id="heroMag">—</b><span>magnitude</span></div>
+          </div>
+          <div class="hero-actions">
+            <button class="btn btn-tonal" id="heroAlert">Alert me</button>
+            <button class="btn btn-filled" id="heroTrack">Track it</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Up now</h2>
+        <span class="count num" id="upNowCount">0</span>
+      </div>
+      <div id="upNowList" class="list"></div>
+    </div>
+  </section>
+
+  <!-- ==================================================================== -->
+  <!-- PASSES                                                               -->
+  <!-- ==================================================================== -->
+  <section class="screen" id="screen-passes" data-screen="passes">
+    <div class="sticky-filters">
+      <div class="chiprow">
+        <button class="chip chip-select" id="chipWindow" data-role="window">24 h</button>
+        <button class="chip chip-select" id="chipMinEl" data-role="minel">10°+</button>
+        <button class="chip" id="chipObservable" aria-pressed="false">Observable</button>
+        <button class="chip" id="chipBright" aria-pressed="false">Naked eye</button>
+        <button class="chip" id="chipWatch" aria-pressed="false">★ Watchlist</button>
+        <button class="chip chip-select" id="chipSort" data-role="sort">By time</button>
+      </div>
+      <div class="progress" id="passProgress" hidden><div class="progress-bar" id="passProgressBar"></div></div>
+    </div>
+
+    <div class="pad">
+      <canvas id="timelineCanvas" class="timeline"></canvas>
+      <div class="section-head">
+        <h2>Schedule</h2>
+        <span class="count num" id="passCount">—</span>
+      </div>
+      <div id="passList" class="list"></div>
+      <div class="empty" id="passEmpty" hidden>
+        <p class="note">No passes match these filters.</p>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-outline" id="btnExportCsv">Export CSV</button>
+        <button class="btn btn-outline" id="btnExportIcs">Export calendar</button>
+      </div>
+      <p class="note fineprint">
+        AOS and LOS are the geometric 0° horizon, so they are earlier than tools
+        that use a 10° floor. Refraction is not applied: it lifts an object at
+        the horizon by about 0.57°, and real horizons have buildings in them.
+        <b>Observable</b> means the satellite is sunlit while your sky is dark —
+        it is not the same as visible. Most objects that qualify are magnitude
+        10–12 and no unaided eye will ever see them.
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================================================================== -->
+  <!-- GLOBE                                                                -->
+  <!-- ==================================================================== -->
+  <section class="screen" id="screen-globe" data-screen="globe">
+    <div class="globe-stage">
+      <canvas id="globeCanvas"></canvas>
+      <canvas id="mapCanvas" hidden></canvas>
+      <div class="segmented" id="viewToggle">
+        <button class="seg is-on" data-view="globe">Globe</button>
+        <button class="seg" data-view="map">Map</button>
+      </div>
+      <div class="globe-overlay num" id="globeOverlay"></div>
+
+      <!-- Time travel. The propagator already accepts a clock offset, because
+           the station measures the browser's clock against its own; feeding it
+           a deliberate offset instead turns the whole catalogue into a
+           simulation you can scrub. -->
+      <div class="timewarp" id="timeWarp">
+        <div class="timewarp-head">
+          <span class="timewarp-label" id="warpLabel">Live</span>
+          <button class="chip chip-tiny" id="warpReset">Now</button>
+        </div>
+        <input type="range" id="warpSlider" min="-360" max="360" value="0" step="1"
+               aria-label="Shift the clock, in minutes">
+      </div>
+      <div class="layers" id="layersPanel" hidden>
+        <div class="layers-head">
+          <b>Layers</b>
+          <button class="chip chip-tiny" id="layersAll">All</button>
+          <button class="chip chip-tiny" id="layersNone">None</button>
+        </div>
+        <div class="layers-body" id="layersBody"></div>
+      </div>
+
+      <div class="globe-tools">
+        <button class="icon-btn floating" id="btnLayers" aria-pressed="false"
+                aria-label="Layers">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+        </button>
+        <button class="icon-btn floating" id="btnFollow" aria-pressed="false"
+                aria-label="Keep the selection centred">
+          <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>
+        </button>
+        <button class="icon-btn floating" id="btnRotate" aria-pressed="false"
+                aria-label="Auto-rotate">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M4 12a8 8 0 1 1 2.3 5.7"/><path d="M4 20v-5h5"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================================================================== -->
+  <!-- CATALOGUE                                                            -->
+  <!-- ==================================================================== -->
+  <section class="screen" id="screen-debris" data-screen="debris">
+    <div class="sticky-filters">
+      <div class="chiprow" id="debrisTabs">
+        <button class="chip is-on" data-debris="population">Population</button>
+        <button class="chip" data-debris="reentry">Reentry watch</button>
+        <button class="chip" data-debris="conjunctions">Close approaches</button>
+      </div>
+    </div>
+    <div class="pad" id="debrisBody"></div>
+  </section>
+
+  <section class="screen" id="screen-cat" data-screen="cat">
+    <div class="sticky-filters">
+      <div class="chiprow" id="typeFilters">
+        <button class="chip" data-type="payload">Payloads</button>
+        <button class="chip" data-type="rocket">Rocket bodies</button>
+        <button class="chip" data-type="debris">Debris</button>
+      </div>
+      <div class="searchwrap">
+        <svg viewBox="0 0 24 24" class="ico search-ico"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="search" type="search" inputmode="search" enterkeyhint="search"
+               placeholder="Name or NORAD ID" autocomplete="off" spellcheck="false"
+               aria-label="Search the catalogue">
+      </div>
+      <div class="chiprow" id="facets"></div>
+    </div>
+    <div id="catScroll" class="catscroll">
+      <div id="catInner"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ====================================================================== -->
+<!-- BOTTOM NAVIGATION                                                      -->
+<!-- ====================================================================== -->
+<nav class="nav" id="nav" role="tablist">
+  <button class="nav-item is-on" data-goto="sky" role="tab" aria-selected="true">
+    <span class="nav-pill">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M2 18a10 10 0 0 1 20 0"/><path d="M12 18V8"/><circle cx="12" cy="6" r="2.4" fill="currentColor"/></svg>
+    </span>
+    <span class="nav-label">Sky</span>
+  </button>
+  <button class="nav-item" data-goto="passes" role="tab" aria-selected="false">
+    <span class="nav-pill">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M3 17c4-9 14-9 18 0"/><circle cx="12" cy="9" r="2" fill="currentColor"/><path d="M3 20h18"/></svg>
+    </span>
+    <span class="nav-label">Passes</span>
+  </button>
+  <button class="nav-item" data-goto="globe" role="tab" aria-selected="false">
+    <span class="nav-pill">
+      <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>
+    </span>
+    <span class="nav-label">Globe</span>
+  </button>
+  <button class="nav-item" data-goto="cat" role="tab" aria-selected="false">
+    <span class="nav-pill">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    </span>
+    <span class="nav-label">Catalogue</span>
+  </button>
+  <button class="nav-item" data-goto="debris" role="tab" aria-selected="false">
+    <span class="nav-pill">
+      <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="4"/><circle cx="5" cy="6" r="1.3" fill="currentColor"/><circle cx="19.5" cy="7.5" r="1" fill="currentColor"/><circle cx="18" cy="18.5" r="1.4" fill="currentColor"/><circle cx="6" cy="18" r="1" fill="currentColor"/></svg>
+    </span>
+    <span class="nav-label">Debris</span>
+  </button>
+</nav>
+
+<!-- ====================================================================== -->
+<!-- SHEETS                                                                 -->
+<!-- ====================================================================== -->
+<!-- Touch a satellite anywhere and its telemetry appears here, docked rather
+     than modal: the whole point of tapping something on a map is to keep
+     looking at the map. -->
+<div class="infocard" id="infoCard" hidden>
+  <div class="infocard-head">
+    <span class="dot" id="infoDot"></span>
+    <div class="infocard-title">
+      <b id="infoName">—</b>
+      <span id="infoSub">—</span>
+    </div>
+    <button class="star" id="infoStar" aria-pressed="false" aria-label="Watchlist">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linejoin="round"><path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.4L12 17l-5.6 3.3
+        1.3-6.4L3 9.6l6.3-.7z"/></svg>
+    </button>
+    <button class="icon-btn" id="infoClose" aria-label="Clear selection">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="infocard-grid" id="infoGrid"></div>
+  <div class="infocard-actions">
+    <button class="btn btn-tonal" id="infoDetails">Full details</button>
+    <button class="btn btn-outline" id="infoCentre">Centre</button>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<div class="sheet" id="detailSheet" hidden role="dialog" aria-modal="true"
+     aria-labelledby="detailName">
+  <div class="sheet-grip" id="detailGrip"><span></span></div>
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-eyebrow" id="detailEyebrow">Selection</div>
+      <h2 id="detailName">—</h2>
+    </div>
+    <button class="icon-btn" id="detailClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body" id="detailBody"></div>
+</div>
+
+<div class="sheet sheet-tall" id="searchSheet" hidden role="dialog" aria-modal="true"
+     aria-labelledby="searchTitle">
+  <div class="sheet-grip" id="searchGrip"><span></span></div>
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-eyebrow" id="searchCount">Search</div>
+      <h2 id="searchTitle">Find a satellite</h2>
+    </div>
+    <button class="icon-btn" id="searchClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="searchwrap sheet-searchwrap">
+    <svg viewBox="0 0 24 24" class="ico search-ico"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="globalSearch" type="search" inputmode="search" enterkeyhint="search"
+           placeholder="ISS, NOAA, 25544…" autocomplete="off" spellcheck="false"
+           aria-label="Search by name or NORAD ID">
+  </div>
+  <div class="chiprow" id="searchQuick">
+    <button class="chip" data-quick="watch">★ Watchlist</button>
+    <button class="chip" data-quick="up">Up now</button>
+    <button class="chip" data-quick="ISS">ISS</button>
+    <button class="chip" data-quick="STARLINK">Starlink</button>
+    <button class="chip" data-quick="NOAA">NOAA</button>
+    <button class="chip" data-quick="GPS">GPS</button>
+  </div>
+  <div class="sheet-body" id="searchResults"></div>
+</div>
+
+<div class="sheet" id="stationSheet" hidden role="dialog" aria-modal="true"
+     aria-labelledby="stationTitle">
+  <div class="sheet-grip" id="stationGrip"><span></span></div>
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-eyebrow">Station</div>
+      <h2 id="stationTitle">Setup</h2>
+    </div>
+    <button class="icon-btn" id="stationClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body" id="stationBody"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

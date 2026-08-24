@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon variant: a single tintable silhouette, so Android 13+ can
+     recolour the launcher icon to the wallpaper palette. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108"
+    android:tint="?android:attr/colorControlNormal">
+
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-28">
+        <path
+            android:pathData="M24,54 a30,11.5 0 1,0 60,0 a30,11.5 0 1,0 -60,0"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3" />
+        <path
+            android:pathData="M79,54 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0"
+            android:fillColor="#FFFFFF" />
+    </group>
+    <path
+        android:pathData="M34,60 a20,20 0 1,0 40,0 a20,20 0 1,0 -40,0"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.4" />
+</vector>

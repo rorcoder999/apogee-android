@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">APOGEE</string>
+    <string name="channel_passes">Pass alerts</string>
+    <string name="channel_passes_desc">Fires a few minutes before a tracked satellite rises.</string>
+    <string name="widget_eyebrow">NEXT PASS</string>
+    <string name="widget_description">The next satellite pass, with a live countdown.</string>
+</resources>

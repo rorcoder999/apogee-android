@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive-icon foreground. Everything lives inside the 66dp safe circle so
+     no launcher mask can clip the satellite off the orbit. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-28">
+        <!-- Orbit, drawn first so the Earth occults its near side. -->
+        <path
+            android:pathData="M24,54 a30,11.5 0 1,0 60,0 a30,11.5 0 1,0 -60,0"
+            android:strokeColor="#FFA23A"
+            android:strokeWidth="2.6"
+            android:strokeAlpha="0.95" />
+    </group>
+
+    <!-- Earth: limb lit from the upper left, terminator falling to the right. -->
+    <path
+        android:pathData="M34,60 a20,20 0 1,0 40,0 a20,20 0 1,0 -40,0"
+        android:fillColor="#0E1A26" />
+    <path
+        android:pathData="M54,40 a20,20 0 0,0 0,40 a20,20 0 0,1 0,-40z"
+        android:fillColor="#1D3A55" />
+    <path
+        android:pathData="M34,60 a20,20 0 1,0 40,0 a20,20 0 1,0 -40,0"
+        android:strokeColor="#4FD1E0"
+        android:strokeWidth="1.6"
+        android:strokeAlpha="0.55" />
+
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-28">
+        <!-- The satellite, parked at apogee — the moment the app is named for. -->
+        <path
+            android:pathData="M79,54 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0"
+            android:fillColor="#FFC978" />
+        <path
+            android:pathData="M79,54 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0"
+            android:strokeColor="#FFA23A"
+            android:strokeWidth="3"
+            android:strokeAlpha="0.35" />
+    </group>
+</vector>

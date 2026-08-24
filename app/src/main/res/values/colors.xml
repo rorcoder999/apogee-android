@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="void_black">#FF000000</color>
+    <color name="apogee_amber">#FFFFA23A</color>
+    <color name="icon_bg">#FF05070A</color>
+</resources>
